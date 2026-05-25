@@ -1,0 +1,38 @@
+version: "0.1"
+id: workflow.build-app
+name: Build app
+agents:
+  - id: agent.requirements
+    name: Requirements Agent
+    role: analyst
+    description: Gathers requirements from archigraph changes
+  - id: agent.builder
+    name: Builder Agent
+    role: engineer
+    description: Creates code based on requirements
+  - id: agent.qa
+    name: QA Agent
+    role: qa
+    description: Checks the builder's code to ensure it works
+  - id: node.start
+    name: Start
+    kind: start
+edges:
+  - from: agent.requirements
+    to: agent.builder
+    condition: always
+    label: Requirements ready
+    uuid: Osy1rVsj
+  - from: agent.builder
+    to: agent.qa
+    condition: always
+    label: Code ready for review
+    uuid: 8r1unzEp
+  - from: agent.qa
+    to: agent.builder
+    condition: qa_failed
+    label: Issues found - needs revision
+    uuid: 5phHJSWd
+  - from: node.start
+    to: agent.requirements
+    condition: always

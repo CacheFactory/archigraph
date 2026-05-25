@@ -1,0 +1,14 @@
+# Copy this file to `settings.yaml` and fill in your own values.
+# `settings.yaml` is gitignored and stays local.
+
+# Anthropic API key — get one at https://console.anthropic.com/settings/keys
+anthropicApiKey: ""
+
+# Claude model used by the in-app AI chat.
+aiModel: claude-sonnet-4-5-20250929
+
+# Optional system prompt prepended to every AI conversation.
+chatSystemPrompt: ""
+
+# Max tokens per response.
+aiMaxTokens: 32768

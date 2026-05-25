@@ -1,0 +1,31 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "lib": ["ES2022"],
+    "types": ["node"],
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "noEmit": true,
+    "composite": true
+  },
+  "include": [
+    "mcp/src/**/*.ts",
+    "src/lib/yaml/**/*.ts",
+    "src/lib/ai/operations.ts",
+    "src/lib/validation/**/*.ts",
+    "src/lib/rules/**/*.ts",
+    "src/lib/schema/**/*.ts",
+    "src/lib/workspace/**/*.ts",
+    "src/lib/prompt/**/*.ts",
+    "src/lib/uid.ts",
+    "src/types/**/*.ts"
+  ]
+}

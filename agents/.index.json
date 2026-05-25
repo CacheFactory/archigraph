@@ -1,0 +1,8 @@
+{
+  "workflows": [
+    {
+      "id": "workflow.build-app",
+      "filename": "workflow-build-app.yaml"
+    }
+  ]
+}

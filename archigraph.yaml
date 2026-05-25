@@ -1,0 +1,974 @@
+archigraph: "0.3"
+meta:
+  system: ArchiGraph Viewer
+  description: >-
+    Hybrid Electron/web application for editing architecture graphs with AI assistance. Features dual deployment
+    (desktop app via Electron and web app via AWS), Claude AI integration for architecture chat, Claude Code terminal
+    integration, Cytoscape graph visualization, and Zustand state management.
+  environment:
+    - prod
+  tags:
+    - electron
+    - react
+    - typescript
+    - ai
+    - architecture
+    - visualization
+  owners:
+    - id: team.archigraph
+      name: ArchiGraph Team
+nodes:
+  - id: actor.architect
+    kind: actor
+    layer: product
+    name: Software Architect
+    description: User creating and editing architecture diagrams with AI assistance
+    tags:
+      - persona
+  - id: actor.developer
+    kind: actor
+    layer: product
+    name: Developer
+    description: Developer implementing architecture components via Claude Code integration
+    tags:
+      - persona
+  - id: ui.home
+    kind: ui
+    layer: ui
+    name: Home / Workspace List
+    description: Schema and document management screen (web mode only)
+    type: list
+    x:
+      ui:
+        route: /
+        pageType: list
+        stateManagement: Zustand (workspaceStore)
+      service:
+        framework: React
+      deployment:
+        target: web
+  - id: ui.schema_editor
+    kind: ui
+    layer: ui
+    name: Schema Editor Screen
+    description: Edit ArchiGraph schema (layers, node kinds, edge kinds, fields)
+    type: editor
+    x:
+      ui:
+        route: /:schemaId/edit
+        pageType: editor
+        stateManagement: Zustand (schemaStore)
+      service:
+        framework: React
+      deployment:
+        target: web
+  - id: ui.graph_editor
+    kind: ui
+    layer: ui
+    name: Graph Editor (AppShell)
+    description: Main architecture graph editor with canvas, sidebar, inspector, chat, and terminal
+    type: editor
+    recursive: true
+    x:
+      ui:
+        route: /:schemaId/:archigraphId
+        pageType: editor
+        stateManagement: Zustand (documentStore, schemaStore, selectionStore, filterStore, sessionStore, chatStore)
+      service:
+        framework: React
+      deployment:
+        target: both
+  - id: ui.graph_canvas
+    kind: ui
+    layer: ui
+    name: Graph Canvas
+    description: Cytoscape.js graph visualization with interactive node/edge rendering
+    type: component
+    x:
+      graph:
+        library: Cytoscape.js
+        layoutAlgorithm: dagre
+      service:
+        framework: React
+  - id: ui.sidebar
+    kind: ui
+    layer: ui
+    name: Sidebar
+    description: Filters (layers, kinds, tags), view selector, node/edge creation
+    type: component
+    x:
+      service:
+        framework: React
+  - id: ui.inspector
+    kind: ui
+    layer: ui
+    name: Inspector Panel
+    description: Node/edge property editor with dynamic forms, validation, and drill-down support
+    type: component
+    x:
+      service:
+        framework: React
+  - id: ui.chat_panel
+    kind: ui
+    layer: ui
+    name: AI Chat Panel
+    description: Conversational AI editor for architecture and schema changes
+    type: component
+    x:
+      service:
+        framework: React
+      ai:
+        provider: anthropic
+        streaming: true
+  - id: ui.terminal_panel
+    kind: ui
+    layer: ui
+    name: Terminal Panel
+    description: Claude Code CLI integration with xterm.js terminal (Electron only)
+    type: component
+    x:
+      service:
+        framework: React
+      deployment:
+        target: electron
+  - id: ui.welcome_screen
+    kind: ui
+    layer: ui
+    name: Welcome Screen
+    description: Initial screen in Electron mode before opening a workspace
+    type: dashboard
+    x:
+      ui:
+        pageType: dashboard
+      service:
+        framework: React
+      deployment:
+        target: electron
+  - id: electron.main
+    kind: electron_process
+    layer: electron
+    name: Main Process
+    description: "Electron main process: window lifecycle, menu, IPC handlers"
+    implementable: true
+    x:
+      electron:
+        processType: main
+        nodeIntegration: false
+        sandbox: true
+        contextIsolation: true
+      service:
+        language: TypeScript
+        framework: Electron
+      deployment:
+        target: electron
+  - id: electron.preload
+    kind: electron_process
+    layer: electron
+    name: Preload Script
+    description: Exposes secure IPC bridge (electronAPI) to renderer via contextBridge
+    implementable: true
+    x:
+      electron:
+        processType: preload
+        contextIsolation: true
+      service:
+        language: TypeScript
+        framework: Electron
+      deployment:
+        target: electron
+  - id: electron.renderer
+    kind: electron_process
+    layer: electron
+    name: Renderer Process
+    description: Sandboxed renderer running React app (same codebase as web)
+    x:
+      electron:
+        processType: renderer
+        nodeIntegration: false
+        sandbox: true
+        contextIsolation: true
+      service:
+        language: TypeScript
+        framework: Electron + React
+      deployment:
+        target: electron
+  - id: component.document_store
+    kind: component
+    layer: logical
+    name: Document Store
+    description: Zustand store for archigraph document state (nodes, edges, views, rules)
+    type: state_management
+    implementable: true
+    x:
+      service:
+        language: TypeScript
+        framework: Zustand
+  - id: component.schema_store
+    kind: component
+    layer: logical
+    name: Schema Store
+    description: Zustand store for schema state (layers, node kinds, edge kinds, fields)
+    type: state_management
+    implementable: true
+    x:
+      service:
+        language: TypeScript
+        framework: Zustand
+  - id: component.workspace_store
+    kind: component
+    layer: logical
+    name: Workspace Store
+    description: Zustand store for workspace state (schemas, documents) - web mode only
+    type: state_management
+    implementable: true
+    x:
+      service:
+        language: TypeScript
+        framework: Zustand
+      deployment:
+        target: web
+  - id: component.project_store
+    kind: component
+    layer: logical
+    name: Project Store
+    description: Zustand store for project/folder state - Electron mode only
+    type: state_management
+    implementable: true
+    x:
+      service:
+        language: TypeScript
+        framework: Zustand
+      deployment:
+        target: electron
+  - id: component.selection_store
+    kind: component
+    layer: logical
+    name: Selection Store
+    description: Zustand store for graph selection state (selected nodes/edges, search)
+    type: state_management
+    implementable: true
+    x:
+      service:
+        language: TypeScript
+        framework: Zustand
+  - id: component.filter_store
+    kind: component
+    layer: logical
+    name: Filter Store
+    description: Zustand store for graph filter state (layers, kinds, tags, views)
+    type: state_management
+    implementable: true
+    x:
+      service:
+        language: TypeScript
+        framework: Zustand
+  - id: component.session_store
+    kind: component
+    layer: logical
+    name: Session Store
+    description: Zustand store for Claude Code session state (PTY sessions, output)
+    type: state_management
+    implementable: true
+    x:
+      service:
+        language: TypeScript
+        framework: Zustand
+      deployment:
+        target: electron
+  - id: component.chat_store
+    kind: component
+    layer: logical
+    name: Chat Store
+    description: Zustand store for AI chat state (messages, streaming, tool uses)
+    type: state_management
+    implementable: true
+    x:
+      service:
+        language: TypeScript
+        framework: Zustand
+      ai:
+        provider: anthropic
+        streaming: true
+  - id: component.settings_store
+    kind: component
+    layer: logical
+    name: Settings Store
+    description: Zustand store for user settings (API keys, AI model, prompts)
+    type: state_management
+    implementable: true
+    x:
+      service:
+        language: TypeScript
+        framework: Zustand
+  - id: component.yaml_parser
+    kind: component
+    layer: logical
+    name: YAML Parser
+    description: Parse and serialize ArchiGraph and Schema YAML documents
+    type: library
+    implementable: true
+    x:
+      service:
+        language: TypeScript
+        framework: js-yaml
+  - id: component.validator
+    kind: component
+    layer: logical
+    name: Document Validator
+    description: Validate archigraph documents against schema using Ajv + custom rules
+    type: library
+    implementable: true
+    x:
+      validation:
+        library: Ajv
+      service:
+        language: TypeScript
+  - id: component.graph_transformer
+    kind: component
+    layer: logical
+    name: Graph Transformer
+    description: Transform archigraph nodes/edges to Cytoscape elements, apply filters
+    type: library
+    implementable: true
+    x:
+      service:
+        language: TypeScript
+  - id: component.schema_resolver
+    kind: component
+    layer: logical
+    name: Schema Resolver
+    description: Parse and resolve schema YAML into normalized ResolvedSchema structure
+    type: library
+    implementable: true
+    x:
+      service:
+        language: TypeScript
+  - id: component.ipc_handlers
+    kind: component
+    layer: logical
+    name: IPC Handlers
+    description: Electron IPC handlers for shell, PTY, filesystem, dialog, AI chat
+    type: backend_service
+    implementable: true
+    x:
+      service:
+        language: TypeScript
+        framework: Electron IPC
+      deployment:
+        target: electron
+  - id: component.ai_prompt_creator
+    kind: component
+    layer: logical
+    name: AI Prompt Creator
+    description: Generate system prompts for Claude with archigraph/schema context
+    type: library
+    implementable: true
+    x:
+      service:
+        language: TypeScript
+      ai:
+        provider: anthropic
+  - id: component.ai_operations
+    kind: component
+    layer: logical
+    name: AI Operations Engine
+    description: Apply setIn operations from AI tool calls to YAML documents
+    type: library
+    implementable: true
+    x:
+      service:
+        language: TypeScript
+  - id: component.session_manager
+    kind: component
+    layer: logical
+    name: Claude Session Manager
+    description: Manage Claude Code CLI PTY sessions lifecycle
+    type: library
+    implementable: true
+    x:
+      service:
+        language: TypeScript
+      process:
+        type: pty
+      deployment:
+        target: electron
+  - id: component.anthropic_client
+    kind: component
+    layer: ai
+    name: Anthropic AI Client
+    description: Streaming Claude API client for architecture chat and editing
+    type: ai_service
+    implementable: true
+    x:
+      ai:
+        provider: anthropic
+        model: claude-sonnet-4-5-20250929
+        streaming: true
+      service:
+        language: TypeScript
+        framework: "@anthropic-ai/sdk"
+  - id: component.claude_code_cli
+    kind: component
+    layer: ai
+    name: Claude Code CLI
+    description: External Claude Code CLI tool spawned in PTY for implementation
+    type: external_tool
+    x:
+      ai:
+        provider: anthropic
+      process:
+        type: pty
+      deployment:
+        target: electron
+  - id: datastore.local_storage
+    kind: datastore
+    layer: data
+    name: Browser LocalStorage
+    description: Stores schemas, documents, sub-archigraphs, auth tokens (web mode)
+    type: browser_storage
+    x:
+      datastore:
+        type: localStorage
+        persistence: persistent
+      deployment:
+        target: web
+  - id: datastore.filesystem
+    kind: datastore
+    layer: data
+    name: Local Filesystem
+    description: Stores archigraph.yaml, schema.yaml, settings.yaml, implementation folders (Electron mode)
+    type: file_system
+    x:
+      datastore:
+        type: filesystem
+        persistence: persistent
+      deployment:
+        target: electron
+  - id: external.anthropic_api
+    kind: external_service
+    layer: external
+    name: Anthropic API
+    description: Claude AI API for chat, streaming, and tool use
+    type: ai_service
+    x:
+      ai:
+        provider: anthropic
+        model: claude-sonnet-4-5-20250929
+        streaming: true
+      api:
+        protocol: https
+  - id: boundary.electron_app
+    kind: boundary
+    layer: infrastructure
+    name: Electron Desktop Application
+    description: Packaged Electron app for macOS, Windows, Linux
+    x:
+      deployment:
+        target: electron
+        platform: electron-builder
+  - id: boundary.web_app
+    kind: boundary
+    layer: infrastructure
+    name: Web Application
+    description: Static web app deployed to S3 + CloudFront
+    x:
+      deployment:
+        target: web
+        platform: s3+cloudfront
+      aws:
+        service: S3 + CloudFront
+        region: us-east-1
+  - id: artifact.web_bundle
+    kind: artifact
+    layer: infrastructure
+    name: Web Bundle
+    description: Vite-built React SPA (HTML, JS, CSS)
+    x:
+      deployment:
+        platform: vite
+  - id: artifact.electron_bundle
+    kind: artifact
+    layer: infrastructure
+    name: Electron Bundle
+    description: electron-vite built main, preload, renderer bundles
+    x:
+      deployment:
+        platform: electron-builder
+  - id: datastore.s3_bucket
+    kind: datastore
+    layer: infrastructure
+    name: S3 Bucket
+    description: Static asset hosting for web deployment
+    type: object_storage
+    x:
+      aws:
+        service: S3
+        region: us-east-1
+      datastore:
+        type: remote
+        persistence: persistent
+  - id: boundary.cloudfront
+    kind: boundary
+    layer: infrastructure
+    name: CloudFront CDN
+    description: CDN distribution with custom domain and SSL
+    x:
+      aws:
+        service: CloudFront
+        region: us-east-1
+      api:
+        protocol: https
+  - id: boundary.route53
+    kind: boundary
+    layer: infrastructure
+    name: Route 53 DNS
+    description: DNS management for archigraph.ai domain
+    x:
+      aws:
+        service: Route 53
+        region: us-east-1
+edges:
+  - kind: uses
+    from: actor.architect
+    to: ui.home
+    layer: product
+    description: Architect manages schemas and documents
+  - kind: uses
+    from: actor.architect
+    to: ui.schema_editor
+    layer: product
+    description: Architect edits schema definitions
+  - kind: uses
+    from: actor.architect
+    to: ui.graph_editor
+    layer: product
+    description: Architect edits architecture graphs
+  - kind: uses
+    from: actor.architect
+    to: ui.welcome_screen
+    layer: product
+    description: Architect opens folder in Electron
+  - kind: uses
+    from: actor.developer
+    to: ui.graph_editor
+    layer: product
+    description: Developer uses Claude Code integration
+  - kind: uses
+    from: ui.home
+    to: component.workspace_store
+    layer: ui
+    description: Loads and manages workspace data
+  - kind: uses
+    from: ui.schema_editor
+    to: component.schema_store
+    layer: ui
+    description: Loads and edits schema
+  - kind: uses
+    from: ui.schema_editor
+    to: component.workspace_store
+    layer: ui
+    description: Saves schema changes
+  - kind: uses
+    from: ui.graph_editor
+    to: component.document_store
+    layer: ui
+    description: Loads and edits document
+  - kind: uses
+    from: ui.graph_editor
+    to: component.schema_store
+    layer: ui
+    description: Resolves schema for validation
+  - kind: uses
+    from: ui.graph_editor
+    to: component.selection_store
+    layer: ui
+    description: Manages node/edge selection
+  - kind: uses
+    from: ui.graph_editor
+    to: component.filter_store
+    layer: ui
+    description: Manages graph filters and views
+  - kind: uses
+    from: ui.graph_editor
+    to: component.workspace_store
+    layer: ui
+    description: Saves document (web mode)
+  - kind: uses
+    from: ui.graph_editor
+    to: component.project_store
+    layer: ui
+    description: Saves document (Electron mode)
+  - kind: uses
+    from: ui.graph_editor
+    to: component.session_store
+    layer: ui
+    description: Manages Claude Code sessions
+  - kind: uses
+    from: ui.graph_editor
+    to: component.chat_store
+    layer: ui
+    description: Manages AI chat messages
+  - kind: uses
+    from: ui.graph_editor
+    to: component.settings_store
+    layer: ui
+    description: Loads user settings
+  - kind: uses
+    from: ui.welcome_screen
+    to: component.project_store
+    layer: ui
+    description: Opens workspace folder
+  - kind: contains
+    from: ui.graph_editor
+    to: ui.graph_canvas
+    layer: ui
+  - kind: contains
+    from: ui.graph_editor
+    to: ui.sidebar
+    layer: ui
+  - kind: contains
+    from: ui.graph_editor
+    to: ui.inspector
+    layer: ui
+  - kind: contains
+    from: ui.graph_editor
+    to: ui.chat_panel
+    layer: ui
+  - kind: contains
+    from: ui.graph_editor
+    to: ui.terminal_panel
+    layer: ui
+  - kind: uses
+    from: ui.graph_canvas
+    to: component.document_store
+    layer: ui
+  - kind: uses
+    from: ui.graph_canvas
+    to: component.schema_store
+    layer: ui
+  - kind: uses
+    from: ui.graph_canvas
+    to: component.selection_store
+    layer: ui
+  - kind: uses
+    from: ui.graph_canvas
+    to: component.filter_store
+    layer: ui
+  - kind: uses
+    from: ui.graph_canvas
+    to: component.session_store
+    layer: ui
+    description: Highlights nodes with active sessions
+  - kind: uses
+    from: ui.sidebar
+    to: component.filter_store
+    layer: ui
+  - kind: uses
+    from: ui.sidebar
+    to: component.document_store
+    layer: ui
+  - kind: uses
+    from: ui.inspector
+    to: component.document_store
+    layer: ui
+  - kind: uses
+    from: ui.inspector
+    to: component.schema_store
+    layer: ui
+  - kind: uses
+    from: ui.inspector
+    to: component.selection_store
+    layer: ui
+  - kind: uses
+    from: ui.chat_panel
+    to: component.chat_store
+    layer: ui
+  - kind: uses
+    from: ui.terminal_panel
+    to: component.session_store
+    layer: ui
+  - kind: uses
+    from: component.document_store
+    to: component.yaml_parser
+    layer: logical
+    description: Parse and serialize archigraph YAML
+  - kind: uses
+    from: component.document_store
+    to: component.validator
+    layer: logical
+    description: Validate document against schema
+  - kind: uses
+    from: component.schema_store
+    to: component.yaml_parser
+    layer: logical
+    description: Parse and serialize schema YAML
+  - kind: uses
+    from: component.schema_store
+    to: component.schema_resolver
+    layer: logical
+    description: Resolve schema into normalized structure
+  - kind: uses
+    from: component.chat_store
+    to: component.ai_prompt_creator
+    layer: logical
+    description: Generate system prompts for Claude
+  - kind: uses
+    from: component.chat_store
+    to: component.ai_operations
+    layer: logical
+    description: Apply AI tool use operations to YAML
+  - kind: uses
+    from: component.chat_store
+    to: component.anthropic_client
+    layer: logical
+    description: Send chat requests to Claude
+  - kind: uses
+    from: component.session_store
+    to: component.session_manager
+    layer: logical
+    description: Launch and manage PTY sessions
+  - kind: uses
+    from: ui.graph_canvas
+    to: component.graph_transformer
+    layer: ui
+    description: Transform nodes/edges to Cytoscape elements
+  - kind: reads
+    from: component.workspace_store
+    to: datastore.local_storage
+    layer: data
+    description: Load schemas and documents
+    x:
+      datastore:
+        type: localStorage
+  - kind: writes
+    from: component.workspace_store
+    to: datastore.local_storage
+    layer: data
+    description: Save schemas and documents
+    x:
+      datastore:
+        type: localStorage
+  - kind: reads
+    from: component.project_store
+    to: datastore.filesystem
+    layer: data
+    description: Load archigraph.yaml, schema.yaml, settings.yaml
+    x:
+      datastore:
+        type: filesystem
+  - kind: writes
+    from: component.project_store
+    to: datastore.filesystem
+    layer: data
+    description: Save archigraph.yaml, schema.yaml, settings.yaml
+    x:
+      datastore:
+        type: filesystem
+  - kind: ipc
+    from: electron.renderer
+    to: electron.preload
+    layer: electron
+    description: Calls electronAPI methods exposed via contextBridge
+    x:
+      ipc:
+        channel: electronAPI
+        pattern: invoke/handle
+  - kind: ipc
+    from: electron.preload
+    to: electron.main
+    layer: electron
+    description: Forwards IPC calls to main process handlers
+    x:
+      ipc:
+        channel: multiple
+        pattern: invoke/handle
+  - kind: invokes
+    from: component.project_store
+    to: electron.preload
+    layer: logical
+    description: File I/O via electronAPI.fs
+  - kind: invokes
+    from: component.session_manager
+    to: electron.preload
+    layer: logical
+    description: PTY spawn/write/kill via electronAPI.pty
+  - kind: invokes
+    from: component.chat_store
+    to: electron.preload
+    layer: logical
+    description: AI chat via electronAPI.ai
+  - kind: invokes
+    from: component.settings_store
+    to: electron.preload
+    layer: logical
+    description: File I/O via electronAPI.fs
+  - kind: implements
+    from: component.ipc_handlers
+    to: electron.main
+    layer: logical
+    description: IPC handlers registered in main process
+  - kind: spawns
+    from: component.ipc_handlers
+    to: component.claude_code_cli
+    layer: ai
+    description: Spawns claude CLI in PTY
+    x:
+      process:
+        type: pty
+  - kind: invokes
+    from: component.ipc_handlers
+    to: component.anthropic_client
+    layer: ai
+    description: Streams chat requests to Anthropic API
+  - kind: invokes
+    from: component.anthropic_client
+    to: external.anthropic_api
+    layer: ai
+    description: Streaming chat API calls
+    x:
+      api:
+        protocol: https
+  - kind: contains
+    from: boundary.electron_app
+    to: electron.main
+    layer: infrastructure
+  - kind: contains
+    from: boundary.electron_app
+    to: electron.preload
+    layer: infrastructure
+  - kind: contains
+    from: boundary.electron_app
+    to: electron.renderer
+    layer: infrastructure
+  - kind: contains
+    from: boundary.electron_app
+    to: component.ipc_handlers
+    layer: infrastructure
+  - kind: contains
+    from: boundary.web_app
+    to: ui.home
+    layer: infrastructure
+  - kind: contains
+    from: boundary.web_app
+    to: ui.schema_editor
+    layer: infrastructure
+  - kind: contains
+    from: boundary.web_app
+    to: ui.graph_editor
+    layer: infrastructure
+  - kind: uses
+    from: boundary.web_app
+    to: artifact.web_bundle
+    layer: infrastructure
+    description: Serves built React SPA
+  - kind: uses
+    from: boundary.electron_app
+    to: artifact.electron_bundle
+    layer: infrastructure
+    description: Packages Electron app with bundled code
+  - kind: writes
+    from: artifact.web_bundle
+    to: datastore.s3_bucket
+    layer: infrastructure
+    description: Deploy script uploads build to S3
+    x:
+      aws:
+        service: S3
+  - kind: serves
+    from: boundary.cloudfront
+    to: datastore.s3_bucket
+    layer: infrastructure
+    description: CDN serves static assets from S3
+    x:
+      aws:
+        service: CloudFront
+      api:
+        protocol: https
+  - kind: routes
+    from: boundary.route53
+    to: boundary.cloudfront
+    layer: infrastructure
+    description: DNS alias to CloudFront distribution
+    x:
+      aws:
+        service: Route 53
+  - kind: uses
+    from: actor.architect
+    to: boundary.cloudfront
+    layer: infrastructure
+    description: Accesses web app via archigraph.ai
+    x:
+      api:
+        protocol: https
+views:
+  - id: view.system_overview
+    name: System Overview
+    description: High-level view showing actors, UI, and deployment boundaries
+    include:
+      layers:
+        - product
+        - ui
+        - infrastructure
+      kinds:
+        - actor
+        - ui
+        - boundary
+        - external_service
+    layout: flow
+  - id: view.electron_architecture
+    name: Electron Architecture
+    description: Electron process architecture with IPC communication
+    include:
+      layers:
+        - electron
+        - logical
+        - ai
+        - data
+      kinds:
+        - electron_process
+        - component
+        - external_service
+        - datastore
+    layout: flow
+  - id: view.web_deployment
+    name: Web Deployment
+    description: AWS infrastructure for web deployment
+    include:
+      layers:
+        - infrastructure
+        - external
+      kinds:
+        - boundary
+        - datastore
+        - artifact
+        - external_service
+    layout: flow
+  - id: view.state_management
+    name: State Management
+    description: Zustand stores and their interactions
+    include:
+      layers:
+        - ui
+        - logical
+        - data
+      kinds:
+        - ui
+        - component
+        - datastore
+      tags:
+        - state_management
+    layout: flow
+  - id: view.ai_integration
+    name: AI Integration
+    description: Claude AI chat and Claude Code terminal integration
+    include:
+      layers:
+        - ui
+        - logical
+        - ai
+        - external
+      kinds:
+        - ui
+        - component
+        - external_service
+    layout: flow

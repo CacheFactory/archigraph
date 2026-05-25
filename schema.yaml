@@ -1,0 +1,483 @@
+schemaVersion: "1.0"
+customer: "archigraph"
+description: "Schema for the ArchiGraph Viewer application - a hybrid Electron/web architecture graph editor with AI assistance, Claude Code integration, and Cytoscape visualization"
+
+layers:
+  product:
+    label: "Product"
+    order: 10
+  ui:
+    label: "UI Layer"
+    order: 20
+  electron:
+    label: "Electron Layer"
+    order: 25
+  logical:
+    label: "Logical Services"
+    order: 30
+  ai:
+    label: "AI Services"
+    order: 40
+  data:
+    label: "Data Layer"
+    order: 50
+  external:
+    label: "External Services"
+    order: 60
+  infrastructure:
+    label: "Infrastructure"
+    order: 70
+  code:
+    label: "Code"
+    order: 80
+
+nodeKinds:
+  actor:
+    label: "Actor"
+    ui: { shape: "ellipse" }
+  
+  ui:
+    label: "UI Screen"
+    recursive: true
+    ui: { shape: "round-rectangle" }
+  
+  component:
+    label: "Component"
+    implementable: true
+    ui: { shape: "ellipse" }
+  
+  electron_process:
+    label: "Electron Process"
+    description: "Main, preload, or renderer process in Electron architecture"
+    implementable: true
+    ui: { shape: "round-rectangle" }
+  
+  interface:
+    label: "Interface"
+    ui: { shape: "diamond" }
+  
+  datastore:
+    label: "Datastore"
+    ui: { shape: "hexagon" }
+  
+  boundary:
+    label: "Boundary"
+    ui: { shape: "rectangle" }
+  
+  artifact:
+    label: "Artifact"
+    ui: { shape: "round-tag" }
+  
+  code:
+    label: "Code"
+    ui: { shape: "round-rectangle" }
+  
+  external_service:
+    label: "External Service"
+    description: "Third-party SaaS or API service"
+    ui: { shape: "hexagon" }
+
+edgeKinds:
+  uses:
+    label: "Uses"
+  
+  navigates:
+    label: "Navigates"
+  
+  triggers:
+    label: "Triggers"
+  
+  calls:
+    label: "Calls"
+  
+  routes:
+    label: "Routes"
+  
+  serves:
+    label: "Serves"
+  
+  reads:
+    label: "Reads"
+  
+  writes:
+    label: "Writes"
+  
+  invokes:
+    label: "Invokes"
+  
+  implements:
+    label: "Implements"
+  
+  authenticates:
+    label: "Authenticates"
+  
+  authorizes:
+    label: "Authorizes"
+  
+  contains:
+    label: "Contains"
+  
+  references:
+    label: "References"
+  
+  emits:
+    label: "Emits"
+  
+  subscribes:
+    label: "Subscribes"
+  
+  ipc:
+    label: "IPC"
+    description: "Inter-process communication between Electron processes"
+  
+  spawns:
+    label: "Spawns"
+    description: "Creates or launches a process"
+
+fields:
+  # ══════════════════════════════════
+  # ELECTRON PROCESS FIELDS
+  # ══════════════════════════════════
+  x.electron.processType:
+    type: string
+    label: "Process Type"
+    description: "Which Electron process this runs in"
+    enum: ["main", "renderer", "preload"]
+    appliesTo: { nodes: true, edges: false, nodeKinds: ["electron_process", "component"] }
+    ui: { widget: "select", section: "Electron", order: 10 }
+  
+  x.electron.contextIsolation:
+    type: boolean
+    label: "Context Isolation"
+    description: "Whether this process has context isolation enabled"
+    appliesTo: { nodes: true, edges: false, nodeKinds: ["electron_process"] }
+    ui: { widget: "checkbox", section: "Electron", order: 20 }
+  
+  x.electron.nodeIntegration:
+    type: boolean
+    label: "Node Integration"
+    description: "Whether Node.js APIs are available in renderer"
+    appliesTo: { nodes: true, edges: false, nodeKinds: ["electron_process"] }
+    ui: { widget: "checkbox", section: "Electron", order: 30 }
+  
+  x.electron.sandbox:
+    type: boolean
+    label: "Sandbox"
+    description: "Whether renderer runs in sandboxed mode"
+    appliesTo: { nodes: true, edges: false, nodeKinds: ["electron_process"] }
+    ui: { widget: "checkbox", section: "Electron", order: 40 }
+
+  # ══════════════════════════════════
+  # IPC CHANNEL FIELDS
+  # ══════════════════════════════════
+  x.ipc.channel:
+    type: string
+    label: "IPC Channel"
+    description: "IPC channel name for communication"
+    appliesTo: { edges: true, nodes: false, edgeKinds: ["ipc"] }
+    ui: { widget: "text", section: "IPC", order: 10 }
+  
+  x.ipc.pattern:
+    type: string
+    label: "IPC Pattern"
+    description: "Communication pattern (invoke/handle, send/on)"
+    enum: ["invoke/handle", "send/on", "bidirectional"]
+    appliesTo: { edges: true, nodes: false, edgeKinds: ["ipc"] }
+    ui: { widget: "select", section: "IPC", order: 20 }
+
+  # ══════════════════════════════════
+  # UI SCREEN FIELDS
+  # ══════════════════════════════════
+  x.ui.route:
+    type: string
+    label: "Route Path"
+    description: "React Router path pattern"
+    appliesTo: { nodes: true, edges: false, nodeKinds: ["ui"] }
+    ui: { widget: "text", section: "UI", order: 10 }
+  
+  x.ui.pageType:
+    type: string
+    label: "Page Type"
+    description: "High-level layout pattern"
+    enum: ["list", "detail", "form", "dashboard", "editor", "auth", "modal"]
+    appliesTo: { nodes: true, edges: false, nodeKinds: ["ui"] }
+    ui: { widget: "select", section: "UI", order: 20 }
+  
+  x.ui.stateManagement:
+    type: string
+    label: "State Management"
+    description: "State libraries used (e.g., Zustand, React Query)"
+    appliesTo: { nodes: true, edges: false, nodeKinds: ["ui"] }
+    ui: { widget: "text", section: "UI", order: 30 }
+
+  # ══════════════════════════════════
+  # AI SERVICE FIELDS
+  # ══════════════════════════════════
+  x.ai.provider:
+    type: string
+    label: "AI Provider"
+    description: "AI service provider"
+    enum: ["anthropic", "openai", "custom"]
+    appliesTo: { nodes: true, edges: false, nodeKinds: ["component", "external_service"] }
+    ui: { widget: "select", section: "AI", order: 10 }
+  
+  x.ai.model:
+    type: string
+    label: "AI Model"
+    description: "AI model identifier"
+    appliesTo: { nodes: true, edges: false, nodeKinds: ["component", "external_service"] }
+    ui: { widget: "text", section: "AI", order: 20 }
+  
+  x.ai.streaming:
+    type: boolean
+    label: "Streaming Support"
+    description: "Whether AI responses stream in real-time"
+    appliesTo: { nodes: true, edges: false, nodeKinds: ["component", "external_service"] }
+    ui: { widget: "checkbox", section: "AI", order: 30 }
+
+  # ══════════════════════════════════
+  # COMPONENT/SERVICE FIELDS
+  # ══════════════════════════════════
+  x.service.language:
+    type: string
+    label: "Language"
+    description: "Primary programming language"
+    enum: ["TypeScript", "JavaScript", "Go", "Python", "Rust"]
+    appliesTo: { nodes: true, edges: false, nodeKinds: ["component", "electron_process"] }
+    ui: { widget: "select", section: "Service", order: 10 }
+  
+  x.service.framework:
+    type: string
+    label: "Framework"
+    description: "Framework or runtime (e.g., React, Electron, Express)"
+    appliesTo: { nodes: true, edges: false, nodeKinds: ["component", "electron_process", "ui"] }
+    ui: { widget: "text", section: "Service", order: 20 }
+
+  # ══════════════════════════════════
+  # DATASTORE FIELDS
+  # ══════════════════════════════════
+  x.datastore.type:
+    type: string
+    label: "Datastore Type"
+    description: "Type of data storage"
+    enum: ["localStorage", "sessionStorage", "indexedDB", "filesystem", "memory", "remote"]
+    appliesTo: { nodes: true, edges: false, nodeKinds: ["datastore"] }
+    ui: { widget: "select", section: "Datastore", order: 10 }
+  
+  x.datastore.persistence:
+    type: string
+    label: "Persistence"
+    description: "Data persistence model"
+    enum: ["volatile", "session", "persistent", "synced"]
+    appliesTo: { nodes: true, edges: false, nodeKinds: ["datastore"] }
+    ui: { widget: "select", section: "Datastore", order: 20 }
+
+  # ══════════════════════════════════
+  # GRAPH VISUALIZATION FIELDS
+  # ══════════════════════════════════
+  x.graph.library:
+    type: string
+    label: "Graph Library"
+    description: "Graph visualization library used"
+    appliesTo: { nodes: true, edges: false, nodeKinds: ["component"] }
+    ui: { widget: "text", section: "Graph", order: 10 }
+  
+  x.graph.layoutAlgorithm:
+    type: string
+    label: "Layout Algorithm"
+    description: "Graph layout algorithm"
+    enum: ["dagre", "cola", "cose-bilkent", "fcose", "elk", "klay"]
+    appliesTo: { nodes: true, edges: false, nodeKinds: ["component"] }
+    ui: { widget: "select", section: "Graph", order: 20 }
+
+  # ══════════════════════════════════
+  # AUTHENTICATION FIELDS
+  # ══════════════════════════════════
+  x.auth.mechanism:
+    type: string
+    label: "Auth Mechanism"
+    description: "Authentication mechanism used"
+    enum: ["none", "oauth2", "pkce", "jwt", "api-key"]
+    appliesTo: { edges: true, nodes: false }
+    ui: { widget: "select", section: "Auth", order: 10 }
+  
+  x.auth.provider:
+    type: string
+    label: "Auth Provider"
+    description: "Authentication provider"
+    appliesTo: { nodes: true, edges: false, nodeKinds: ["component", "external_service"] }
+    ui: { widget: "text", section: "Auth", order: 20 }
+
+  # ══════════════════════════════════
+  # API FIELDS
+  # ══════════════════════════════════
+  x.api.method:
+    type: string
+    label: "HTTP Method"
+    enum: ["GET", "POST", "PUT", "PATCH", "DELETE"]
+    appliesTo: { nodes: true, edges: false, nodeKinds: ["interface"] }
+    ui: { widget: "select", section: "API", order: 10 }
+  
+  x.api.path:
+    type: string
+    label: "HTTP Path"
+    description: "URL path pattern"
+    appliesTo: { nodes: true, edges: false, nodeKinds: ["interface"] }
+    ui: { widget: "text", section: "API", order: 20 }
+  
+  x.api.protocol:
+    type: string
+    label: "Protocol"
+    description: "Communication protocol"
+    enum: ["https", "http", "websocket", "grpc"]
+    appliesTo: { edges: true, nodes: false }
+    ui: { widget: "select", section: "API", order: 30 }
+
+  # ══════════════════════════════════
+  # VALIDATION SCHEMA FIELDS
+  # ══════════════════════════════════
+  x.validation.library:
+    type: string
+    label: "Validation Library"
+    description: "Validation library used (e.g., Ajv, Zod)"
+    appliesTo: { nodes: true, edges: false, nodeKinds: ["component"] }
+    ui: { widget: "text", section: "Validation", order: 10 }
+
+  # ══════════════════════════════════
+  # PROCESS/TERMINAL FIELDS
+  # ══════════════════════════════════
+  x.process.type:
+    type: string
+    label: "Process Type"
+    description: "Type of spawned process"
+    enum: ["shell", "pty", "child_process", "worker"]
+    appliesTo: { nodes: true, edges: false, nodeKinds: ["component"] }
+    ui: { widget: "select", section: "Process", order: 10 }
+
+  # ══════════════════════════════════
+  # DEPLOYMENT FIELDS
+  # ══════════════════════════════════
+  x.deployment.target:
+    type: string
+    label: "Deployment Target"
+    description: "Where this gets deployed"
+    enum: ["electron", "web", "both"]
+    appliesTo: { nodes: true, edges: false }
+    ui: { widget: "select", section: "Deployment", order: 10 }
+  
+  x.deployment.platform:
+    type: string
+    label: "Platform"
+    description: "Deployment platform"
+    enum: ["electron-builder", "s3+cloudfront", "vercel", "netlify"]
+    appliesTo: { nodes: true, edges: false, nodeKinds: ["artifact", "boundary"] }
+    ui: { widget: "select", section: "Deployment", order: 20 }
+
+  # ══════════════════════════════════
+  # AWS FIELDS
+  # ══════════════════════════════════
+  x.aws.service:
+    type: string
+    label: "AWS Service"
+    description: "AWS service name"
+    appliesTo: { nodes: true, edges: false, nodeKinds: ["datastore", "external_service", "boundary"] }
+    ui: { widget: "text", section: "AWS", order: 10 }
+  
+  x.aws.region:
+    type: string
+    label: "AWS Region"
+    enum: ["us-east-1", "us-west-2", "eu-west-1"]
+    appliesTo: { nodes: true, edges: false, nodeKinds: ["datastore", "external_service", "boundary"] }
+    ui: { widget: "select", section: "AWS", order: 20 }
+
+validation:
+  requiredByNodeKind:
+    electron_process: ["x.electron.processType"]
+    ui: ["x.ui.route"]
+    interface: ["x.api.method", "x.api.path"]
+    external_service: []
+  
+  requiredByEdgeKind:
+    ipc: ["x.ipc.channel", "x.ipc.pattern"]
+    calls: ["x.api.protocol"]
+
+forms:
+  nodesByKind:
+    electron_process:
+      title: "Electron Process"
+      sections:
+        - title: "Identity"
+          fields: ["id", "name", "kind", "layer", "type", "tags"]
+        - title: "Electron"
+          fields: ["x.electron.processType", "x.electron.contextIsolation", "x.electron.nodeIntegration", "x.electron.sandbox"]
+        - title: "Service"
+          fields: ["x.service.language", "x.service.framework"]
+    
+    ui:
+      title: "UI Screen"
+      sections:
+        - title: "Identity"
+          fields: ["id", "name", "kind", "layer", "type", "tags"]
+        - title: "UI"
+          fields: ["x.ui.route", "x.ui.pageType", "x.ui.stateManagement"]
+        - title: "Service"
+          fields: ["x.service.framework"]
+    
+    component:
+      title: "Component"
+      sections:
+        - title: "Identity"
+          fields: ["id", "name", "kind", "layer", "type", "tags"]
+        - title: "Service"
+          fields: ["x.service.language", "x.service.framework"]
+        - title: "AI"
+          fields: ["x.ai.provider", "x.ai.model", "x.ai.streaming"]
+        - title: "Graph"
+          fields: ["x.graph.library", "x.graph.layoutAlgorithm"]
+    
+    interface:
+      title: "API Interface"
+      sections:
+        - title: "Identity"
+          fields: ["id", "name", "kind", "layer", "type"]
+        - title: "API"
+          fields: ["x.api.method", "x.api.path"]
+    
+    datastore:
+      title: "Datastore"
+      sections:
+        - title: "Identity"
+          fields: ["id", "name", "kind", "layer", "type"]
+        - title: "Datastore"
+          fields: ["x.datastore.type", "x.datastore.persistence"]
+        - title: "AWS"
+          fields: ["x.aws.service", "x.aws.region"]
+    
+    external_service:
+      title: "External Service"
+      sections:
+        - title: "Identity"
+          fields: ["id", "name", "kind", "layer", "type"]
+        - title: "AI"
+          fields: ["x.ai.provider", "x.ai.model", "x.ai.streaming"]
+        - title: "Auth"
+          fields: ["x.auth.provider"]
+  
+  edgesByKind:
+    ipc:
+      title: "IPC Communication"
+      sections:
+        - title: "Core"
+          fields: ["kind", "from", "to", "layer"]
+        - title: "IPC"
+          fields: ["x.ipc.channel", "x.ipc.pattern"]
+    
+    calls:
+      title: "API Call"
+      sections:
+        - title: "Core"
+          fields: ["kind", "from", "to", "layer"]
+        - title: "API"
+          fields: ["x.api.protocol"]
+        - title: "Auth"
+          fields: ["x.auth.mechanism"]

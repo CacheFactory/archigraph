@@ -1,0 +1,244 @@
+archigraph: "0.3"
+
+meta:
+  system: "SimpleCRM (Example)"
+  description: "A simple CRM where a user logs in, views a customer list, opens a customer, and edits/saves customer data."
+  environment: ["prod"]
+  tags: ["example", "crm"]
+  owners:
+    - id: team.crm
+      name: "CRM Team"
+      contact: "#crm-oncall"
+
+profile:
+  version: "2026.02"
+  customer: "example-org"
+  description: "CRM profile: layers, kinds, custom fields, validation, and CRUD form hints."
+
+  layers:
+    product: { label: "Product", order: 10 }
+    logical: { label: "Logical", order: 20 }
+    runtime: { label: "Runtime", order: 30 }
+    data: { label: "Data", order: 40 }
+    code: { label: "Code", order: 50 }
+
+  nodeKinds:
+    actor: { label: "Actor", ui: { shape: "ellipse", color: "#4CAF50" } }
+    ui: { label: "UI Screen", ui: { shape: "round-rectangle", color: "#2196F3" } }
+    component: { label: "Component", ui: { shape: "ellipse", color: "#9C27B0" } }
+    interface: { label: "Interface", ui: { shape: "diamond", color: "#FF9800" } }
+    datastore: { label: "Datastore", ui: { shape: "hexagon", color: "#795548" } }
+
+  edgeKinds:
+    uses: { label: "Uses" }
+    triggers: { label: "Triggers" }
+    routes: { label: "Routes" }
+    flow: { label: "Flow" }
+    reads: { label: "Reads" }
+    writes: { label: "Writes" }
+    implements: { label: "Implements" }
+
+  fields:
+    x.security.dataClassification:
+      type: string
+      label: "Data Classification"
+      enum: ["none", "internal", "pii"]
+      appliesTo: { nodes: true, edges: true }
+      ui: { widget: "select", section: "Security", order: 10 }
+
+    x.protocol:
+      type: string
+      label: "Protocol"
+      enum: ["https", "http", "sql", "kv", "event"]
+      appliesTo: { edges: true, nodes: false }
+      ui: { widget: "select", section: "Edge", order: 10 }
+
+  validation:
+    requiredByNodeKind:
+      interface: ["x.security.dataClassification"]
+      datastore: ["x.security.dataClassification"]
+    requiredByEdgeKind:
+      flow: ["x.protocol"]
+      triggers: ["x.protocol"]
+
+nodes:
+  - id: actor.sales_rep
+    kind: actor
+    layer: product
+    name: "Sales Rep"
+    tags: ["persona"]
+
+  - id: ui.login
+    kind: ui
+    layer: product
+    name: "Login Screen"
+    tags: ["ux", "auth"]
+
+  - id: ui.customer_list
+    kind: ui
+    layer: product
+    name: "Customer List"
+    tags: ["ux", "customers"]
+
+  - id: ui.customer_detail
+    kind: ui
+    layer: product
+    name: "Customer Detail"
+    tags: ["ux", "customers"]
+
+  - id: component.webapp
+    kind: component
+    type: frontend
+    layer: logical
+    name: "CRM Web App"
+    tags: ["react", "spa"]
+
+  - id: component.api_gateway
+    kind: component
+    type: api_gateway
+    layer: logical
+    name: "API Gateway"
+    tags: ["edge"]
+
+  - id: svc.auth
+    kind: component
+    type: service
+    layer: logical
+    name: "Auth Service"
+    tags: ["auth"]
+
+  - id: svc.crm_api
+    kind: component
+    type: service
+    layer: logical
+    name: "CRM API Service"
+    tags: ["customers"]
+
+  - id: api.auth.login
+    kind: interface
+    type: rest_api
+    layer: logical
+    name: "POST /login"
+    x:
+      security: { dataClassification: "pii" }
+
+  - id: api.crm.list_customers
+    kind: interface
+    type: rest_api
+    layer: logical
+    name: "GET /customers"
+    x:
+      security: { dataClassification: "pii" }
+
+  - id: api.crm.get_customer
+    kind: interface
+    type: rest_api
+    layer: logical
+    name: "GET /customers/{id}"
+    x:
+      security: { dataClassification: "pii" }
+
+  - id: db.crm
+    kind: datastore
+    type: postgres
+    layer: data
+    name: "CRM Database"
+    x:
+      security: { dataClassification: "pii" }
+
+edges:
+  - kind: uses
+    layer: product
+    from: actor.sales_rep
+    to: ui.login
+
+  - kind: uses
+    layer: product
+    from: actor.sales_rep
+    to: ui.customer_list
+
+  - kind: uses
+    layer: product
+    from: actor.sales_rep
+    to: ui.customer_detail
+
+  - kind: triggers
+    layer: runtime
+    from: ui.login
+    to: api.auth.login
+    x:
+      protocol: "https"
+
+  - kind: triggers
+    layer: runtime
+    from: ui.customer_list
+    to: api.crm.list_customers
+    x:
+      protocol: "https"
+
+  - kind: triggers
+    layer: runtime
+    from: ui.customer_detail
+    to: api.crm.get_customer
+    x:
+      protocol: "https"
+
+  - kind: routes
+    layer: runtime
+    from: component.webapp
+    to: component.api_gateway
+
+  - kind: routes
+    layer: runtime
+    from: component.api_gateway
+    to: svc.auth
+
+  - kind: routes
+    layer: runtime
+    from: component.api_gateway
+    to: svc.crm_api
+
+  - kind: implements
+    layer: logical
+    from: svc.auth
+    to: api.auth.login
+
+  - kind: implements
+    layer: logical
+    from: svc.crm_api
+    to: api.crm.list_customers
+
+  - kind: implements
+    layer: logical
+    from: svc.crm_api
+    to: api.crm.get_customer
+
+  - kind: reads
+    layer: data
+    from: svc.crm_api
+    to: db.crm
+
+views:
+  - id: view.user_journey
+    name: "User Journey: Login → List → Detail"
+    description: "High-level view of the main CRM workflow."
+    include:
+      nodes:
+        - actor.sales_rep
+        - ui.login
+        - ui.customer_list
+        - ui.customer_detail
+        - api.auth.login
+        - api.crm.list_customers
+        - api.crm.get_customer
+      layers: ["product", "logical"]
+    layout: "flow"
+
+rules:
+  - id: R001
+    name: "PII datastores must have classification"
+    severity: error
+    match:
+      node_kind: datastore
+    where:
+      x.security.dataClassification: "present"
